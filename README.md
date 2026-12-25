@@ -1,14 +1,12 @@
 # Range-Verification
 
-**Can a predicted object class explain the distance measured by a LiDAR sensor?**
+Can a LiDAR model predict the range of a return without seeing its measurement? For each candidate class, the model predicts a distribution over distances from neighboring rays. It then compares the actual measurement with that prediction.
 
-The model combines appearance features with a distribution over range for each semantic class. It learns the distribution from neighboring angular cells. The target cell is held out so that its own return cannot supply the answer.
+[Method](theory.md) · [Run the example](#cpu-example) · [Training](#data-and-training) · [Evaluation](#evaluation) · [Results](results.md)
 
-[Method](theory.md) · [Run the CPU example](#cpu-example) · [Training](#data-and-training) · [Evaluation](#evaluation) · [Results](results.md)
+[![A single LiDAR scan with the held-out return marked in blue.](figures/neighborhood.png)](results.md#one-scan-two-held-out-returns)
 
-[![A real LiDAR return on a depth boundary. The orange cell is held out while 16 neighboring cells supply context.](figures/neighborhood.png)](results.md#one-scan-two-held-out-returns)
-
-*The highlighted return sits on a depth boundary. In the right panel, the nearest cells lie around 12 m away, while one diagonal neighbor reaches 48 m. The predictor can see the green cells. It sees the orange measurement only when scoring the prediction. [Inspect this scan](results.md#one-scan-two-held-out-returns).*
+*STU sequence 206, frame 224. The blue point lies at a depth boundary. Its cell contains two returns. Both are hidden from the range predictor, which sees 33 returns in the surrounding cells.*
 
 ## Method
 

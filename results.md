@@ -4,11 +4,11 @@
 
 ## One scan, two held-out returns
 
-![An STU depth boundary and the measured ranges of the cells used to predict a return.](figures/neighborhood.png)
+![The blue dot marks the query in a single STU scan.](figures/neighborhood.png)
 
 STU training sequence 206, frame 224, original zero-based slot 67024. This example was chosen to illustrate a depth boundary. The scan contains 128,389 measured returns in 131,072 slots. The two returns in the center cell average **12.58 m**. The 16 neighboring cells supply 33 returns. One diagonal cell averages **48.3 m**, although most nearby cells lie at 11–13 m. Predicting a single smooth surface here would risk combining different depths.
 
-Each square spans 0.5° in azimuth and elevation. The green cells lie one or three steps from the center along the eight compass directions. The network encodes their individual returns. The means in the figure summarize the measurements for the reader. Dark squares are outside the predictor's sampling pattern.
+The blue marker locates the query in an orthographic projection. The model works in sensor coordinates. Each angular cell spans 0.5° in azimuth and elevation. The predictor reads cells one or three steps away along eight directions, encoding the individual returns. The distances above summarize those measurements.
 
 ### Reproduce the figure and the exclusion test
 
