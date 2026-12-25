@@ -2,7 +2,7 @@
 
 ## Measured neighborhood
 
-[The neighborhood figure](neighborhood.png) was rendered from [Spotting the Unexpected](https://github.com/kumuji/stu_dataset), training sequence 206, frame 224, original slot 67024. Each dot in the orthographic view represents a measured return. Opacity varies with height, distance and proximity to the frame boundary. The blue marker identifies the held-out return. The renderer reports context counts and ranges from the actual model indices. [Reproduction](../results.md#one-scan-two-held-out-returns)
+The [light](neighborhood.png) and [dark](neighborhood-dark.png) views were rendered from [Spotting the Unexpected](https://github.com/kumuji/stu_dataset), training sequence 206, frame 224, original slot 67024. Each dot in the orthographic view represents a measured return. Opacity varies with height, distance and proximity to the frame boundary. The blue marker identifies the held-out return. The renderer reports context counts and ranges from the actual model indices. [Reproduction](../results.md#one-scan-two-held-out-returns)
 
 ## Network diagram
 

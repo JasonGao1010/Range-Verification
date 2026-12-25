@@ -4,9 +4,12 @@
 
 ## One scan, two held-out returns
 
-![The blue dot marks the query in a single STU scan.](figures/neighborhood.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/neighborhood-dark.png">
+  <img src="figures/neighborhood.png" alt="A blue dot locates the query at a depth boundary.">
+</picture>
 
-STU training sequence 206, frame 224, original zero-based slot 67024. This example was chosen to illustrate a depth boundary. The scan contains 128,389 measured returns in 131,072 slots. The two returns in the center cell average **12.58 m**. The 16 neighboring cells supply 33 returns. One diagonal cell averages **48.3 m**, although most nearby cells lie at 11–13 m. Predicting a single smooth surface here would risk combining different depths.
+STU training sequence 206, frame 224, slot 67024 (zero-based). The scan contains 128,389 measured returns in 131,072 slots. The two returns in the center cell average **12.58 m**. The 16 neighboring cells supply 33 returns. One diagonal cell averages **48.3 m**, although most nearby cells lie at 11–13 m. Predicting a single smooth surface here would risk combining different depths.
 
 The blue marker locates the query in an orthographic projection. The model works in sensor coordinates. Each angular cell spans 0.5° in azimuth and elevation. The predictor reads cells one or three steps away along eight directions, encoding the individual returns. The distances above summarize those measurements.
 
@@ -17,6 +20,7 @@ Use the [full environment](README.md#data-and-training) for the plot. The exclus
 ```bash
 scan=data/stu/train/206/velodyne/000224.bin
 python -m examples.neighborhood "$scan" --slot 67024 --output neighborhood.png
+python -m examples.neighborhood "$scan" --slot 67024 --dark --output neighborhood-dark.png
 python -m examples.return_verification --scan "$scan" --slot 67024
 ```
 

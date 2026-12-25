@@ -1,12 +1,17 @@
 # Range-Verification
 
-Can a LiDAR model predict the range of a return without seeing its measurement? For each candidate class, the model predicts a distribution over distances from neighboring rays. It then compares the actual measurement with that prediction.
+Does the measured distance to a LiDAR point fit its predicted class? The model uses neighboring rays to predict a range distribution for each class, then checks the observation against those distributions.
 
 [Method](theory.md) · [Run the example](#cpu-example) · [Training](#data-and-training) · [Evaluation](#evaluation) · [Results](results.md)
 
-[![A single LiDAR scan with the held-out return marked in blue.](figures/neighborhood.png)](results.md#one-scan-two-held-out-returns)
+<a href="results.md#one-scan-two-held-out-returns">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/neighborhood-dark.png">
+  <img src="figures/neighborhood.png" alt="The blue point marks the withheld return in a LiDAR scan of a street.">
+</picture>
+</a>
 
-*STU sequence 206, frame 224. The blue point lies at a depth boundary. Its cell contains two returns. Both are hidden from the range predictor, which sees 33 returns in the surrounding cells.*
+*STU sequence 206, frame 224. The model hides both returns in the blue point’s cell and uses 33 neighboring returns to predict their range.*
 
 ## Method
 
@@ -23,7 +28,7 @@ The joint classification objective directly trains the range branch to distingui
 
 ![Full-scan features and target-excluded range densities contribute evidence for the same semantic class.](figures/method.png)
 
-The network diagram retains the original development name. It illustrates this angular-cell predictor. The input is a recorded STU scan. The density curves are schematic. [Figure sources](figures/ATTRIBUTION.md)
+The diagram uses the model’s development name. It pairs a measured STU scan with schematic density curves. [Figure sources](figures/ATTRIBUTION.md)
 
 </details>
 
