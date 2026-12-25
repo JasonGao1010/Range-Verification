@@ -4,12 +4,14 @@ Does the measured distance to a LiDAR point fit its predicted class? The model u
 
 [Method](theory.md) · [Run the example](#cpu-example) · [Training](#data-and-training) · [Evaluation](#evaluation) · [Results](results.md)
 
+<p>
 <a href="results.md#one-scan-two-held-out-returns">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/neighborhood-dark.png">
   <img src="figures/neighborhood.png" alt="The blue point marks the withheld return in a LiDAR scan of a street.">
 </picture>
 </a>
+</p>
 
 *STU sequence 206, frame 224. The model hides both returns in the blue point’s cell and uses 33 neighboring returns to predict their range.*
 

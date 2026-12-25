@@ -4,10 +4,12 @@
 
 ## One scan, two held-out returns
 
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/neighborhood-dark.png">
   <img src="figures/neighborhood.png" alt="A blue dot locates the query at a depth boundary.">
 </picture>
+</p>
 
 STU training sequence 206, frame 224, slot 67024 (zero-based). The scan contains 128,389 measured returns in 131,072 slots. The two returns in the center cell average **12.58 m**. The 16 neighboring cells supply 33 returns. One diagonal cell averages **48.3 m**, although most nearby cells lie at 11–13 m. Predicting a single smooth surface here would risk combining different depths.
 
