@@ -1,4 +1,4 @@
-"""Class-conditioned return densities and normal semantic diagnostics for SERVE."""
+"""Class-conditioned return densities and normal semantic diagnostics."""
 
 import math
 

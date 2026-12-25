@@ -7,3 +7,7 @@ assets/
 results/
 *.pth
 *.pt
+.ruff_cache/
+*.log
+*.npy
+*.scores

@@ -1,4 +1,4 @@
-"""SERVE pooled-point validation, paired comparisons and original-slot inference."""
+"""Pooled-point validation, paired comparisons and original-slot inference."""
 
 import argparse
 import gc
@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from .data import NormalScans, Scans, load_manifest, make_real_manifest, read_scan, write_json
+from .datasets.data import NormalScans, Scans, load_manifest, make_real_manifest, read_scan, write_json
 from .model import NormalHypothesis, prepare_scan, scatter_scores, to_device
 from .normal import hypothesis_observation, normal_semantic_metrics
 from vendor.stu.compute_point_level_ood import PointOODMetricsCalculator
@@ -724,7 +724,7 @@ def compare_normal(checkpoints, records, device, *, workers=4, fixed_readouts=Fa
 @torch.no_grad()
 def infer(model, scan, device, *, return_semantics=False, readout=None, record=None, partition="val"):
     if getattr(model, "mode", None) != "normal_hypothesis":
-        raise ValueError("inference requires a SERVE normal perception model")
+        raise ValueError("inference requires a normal perception model")
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     read_started = time.perf_counter()
@@ -798,7 +798,7 @@ def benchmark(model, scans, device, *, warmup=50, readout=None):
 
 def summarize_experiments(directory):
     """Assemble paper tables from complete per-seed measurements, never pooled seeds."""
-    from .data import NORMAL_CLASSES
+    from .datasets.data import NORMAL_CLASSES
     from .model import NORMAL_VARIANTS
     directory = Path(directory)
     seeds = (206, 307, 409)
@@ -1057,7 +1057,7 @@ def main():
     comparison.add_argument("--normal-fpr", type=float, nargs="+", default=[.01, .05])
     comparison.add_argument("--confidence", type=float, default=.9)
     comparison.add_argument("--exploratory", action="store_true", help="report unmatched training conditions explicitly")
-    comparison.add_argument("--fixed-readouts", action="store_true", help="also score the three fixed-weight SERVE readouts in the same forward pass")
+    comparison.add_argument("--fixed-readouts", action="store_true", help="also score the three fixed-weight readouts in the same forward pass")
     comparison.add_argument("--discard-fixed-records", action="store_true",
                             help="retain fixed-readout statistics and checkpoints but omit their reproducible point arrays")
     normal = sub.add_parser("compare-normal", help="paired independently trained normal decisions on sequence 201")
@@ -1093,7 +1093,7 @@ def main():
                     confidence=args.confidence, exploratory=args.exploratory, fixed_readouts=args.fixed_readouts,
                     retain_fixed_records=not args.discard_fixed_records)
         else:
-            from .data import normal_records
+            from .datasets.data import normal_records
             records = normal_records("201", development=True, root=args.data)
             result = compare_normal(paths, records, device, workers=args.workers,
                                     fixed_readouts=args.fixed_readouts, exploratory=args.exploratory)

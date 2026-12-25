@@ -1,4 +1,4 @@
-"""SERVE inference and official evaluation preserve original point identities."""
+"""Inference and official evaluation preserve original point identities."""
 
 import numpy as np
 import pytest

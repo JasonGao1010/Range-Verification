@@ -1,4 +1,4 @@
-"""SERVE normal training, point identity and official evaluation regressions."""
+"""Normal training, point identity and official evaluation regressions."""
 
 from copy import deepcopy
 import json
@@ -8,7 +8,7 @@ import pytest
 import torch
 from torch import nn
 
-from src.data import Frame, point_targets, supervision, unified_labels
+from src.datasets.data import Frame, point_targets, supervision, unified_labels
 from src.model import scatter_scores, voxelize
 from vendor.litept.pointrope import PointROPE
 from vendor.stu.compute_point_level_ood import PointOODMetricsCalculator
@@ -134,7 +134,8 @@ def test_spatial_codes_roundtrip_without_axis_or_bit_loss():
         for order in ("z","z-trans","hilbert","hilbert-trans"):
             code=encode(grid,batch,depth=depth,order=order)
             restored,groups=decode(code,depth=depth,order=order.removesuffix("-trans"))
-            if order.endswith("-trans"):restored=restored[:,[1,0,2]]
+            if order.endswith("-trans"):
+                restored = restored[:, [1, 0, 2]]
             torch.testing.assert_close(restored,grid,rtol=0,atol=0)
             torch.testing.assert_close(groups,batch,rtol=0,atol=0)
             assert len(torch.unique(code))==len(torch.unique(torch.cat((batch[:,None],grid),1),dim=0))
@@ -153,7 +154,8 @@ def test_sparse_embedding_uses_centered_xyz_neighbors_under_autocast():
         point=Point(coord=grid.float()*.05,grid_coord=grid,feat=values.clone(),
                     offset=torch.tensor([len(grid)],device="cuda"))
         point.sparsify()
-        with torch.autocast("cuda",dtype=torch.bfloat16):result=layer(point)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            result = layer(point)
         expected=values.clone() if displacement==0 else torch.where(grid[:,0,None]<13,values+16,0.)
         torch.testing.assert_close(result.feat,expected,rtol=0,atol=0)
         torch.testing.assert_close(result.sparse_conv_feat.indices[:,1:].long(),grid,rtol=0,atol=0)
@@ -276,7 +278,7 @@ def test_normal_reference_rejects_truncated_or_changed_comparison_budget(tmp_pat
 
 
 def test_normal_development_keeps_all_point_semantics_and_additive_diagnostics(monkeypatch):
-    import src.data as data
+    import src.datasets.data as data
     from src.train import normal_development
 
     class Dataset:
@@ -312,7 +314,7 @@ def test_normal_development_keeps_all_point_semantics_and_additive_diagnostics(m
 
 
 def test_normal_calibration_reuses_development_with_identical_samples_quantiles_and_rng(tmp_path, monkeypatch):
-    import src.data as data
+    import src.datasets.data as data
     import src.train as training
     from src.model import CALIBRATION_PROBABILITIES
     from src.train import normal_calibration, normal_development
@@ -438,7 +440,7 @@ def test_normal_calibration_reuses_development_with_identical_samples_quantiles_
 
 def test_training_accumulates_frames_and_resumes_exact_rng_and_schedule(tmp_path, monkeypatch):
     import src.train as training
-    import src.data as data
+    import src.datasets.data as data
 
     class Dataset:
         def __init__(self, records, **kwargs):

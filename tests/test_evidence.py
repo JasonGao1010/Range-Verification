@@ -1,4 +1,4 @@
-"""Paired SERVE comparisons retain official populations and exact decisions."""
+"""Paired comparisons retain official populations and exact decisions."""
 
 from copy import deepcopy
 

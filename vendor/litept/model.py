@@ -8,7 +8,6 @@ import sys
 from collections import OrderedDict
 from functools import partial
 
-import flash_attn
 import spconv.pytorch as spconv
 import torch
 import torch.nn as nn
@@ -439,6 +438,9 @@ class PointROPEAttention(PointModule):
             feat = torch.cat(patches)
             feat = feat.transpose(1, 2).reshape(-1, C)
         else:
+            # Only the fused CUDA path needs FlashAttention.
+            import flash_attn
+
             feat = flash_attn.flash_attn_varlen_qkvpacked_func(
                 qkv_rotated,
                 cu_seqlens,

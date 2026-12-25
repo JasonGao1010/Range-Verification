@@ -1,4 +1,4 @@
-"""Normal-only SERVE training, normal selection and optional score calibration."""
+"""Normal-only training, normal selection and optional score calibration."""
 
 from collections import defaultdict
 import argparse
@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from .data import identity, write_json
+from .datasets.data import identity, write_json
 from .evaluate import memory_available
 from .model import to_device
 
@@ -91,7 +91,7 @@ def runtime_snapshot():
 
 @torch.no_grad()
 def normal_development(model, records, indices, device, workers, *, queries=4096, calibration=None, deadline=None, seed=206):
-    from .data import NormalScans
+    from .datasets.data import NormalScans
     model.eval()
     if calibration is not None:
         if (list(indices) != list(range(len(records))) or not records
@@ -213,7 +213,7 @@ def normal_selection(measured):
 
 
 def normal_replay_pools(source, target):
-    from .data import STU_NORMAL_SEMANTICS
+    from .datasets.data import STU_NORMAL_SEMANTICS
     present = set()
     for row in target:
         if row.get("source") != "normal_stu" or row.get("scene") != "206":
@@ -312,7 +312,7 @@ def normal_reference_points(allowed, frame, seed):
 
 @torch.no_grad()
 def normal_calibration(model, records, device, workers, output, *, seed=206, reference=None, deadline=None):
-    from .data import NormalScans
+    from .datasets.data import NormalScans
     from .model import CALIBRATION_PROBABILITIES, NORMAL_SCORE_VERSION
     if deadline is not None and time.time() >= deadline:
         raise TimeoutError("deadline reached before normal calibration; selected weights are saved; retry with a new deadline")
@@ -400,7 +400,7 @@ def learning_rate_factor(update, updates):
 
 def train_stage(model, records, development, selection, order, config, stage, output,
                 device, workers, *, stages, resume=None, checkpoint_every=250):
-    from .data import NormalScans
+    from .datasets.data import NormalScans
     from .model import NORMAL_VERSION
     optimizer = normal_optimizer(model, stage)
     batch = config["batch"]
@@ -497,7 +497,7 @@ def train_stage(model, records, development, selection, order, config, stage, ou
 
 
 def training_data(source_directory, stu_root):
-    from .data import normal_records
+    from .datasets.data import normal_records
     source = normal_records("nuscenes", directory=source_directory)
     source_development = normal_records("nuscenes", development=True, directory=source_directory)
     target = normal_records("206", root=stu_root)
@@ -509,7 +509,7 @@ def training_data(source_directory, stu_root):
 
 
 def run(args):
-    from .data import (NormalScans, NORMAL_CLASSES, NUSCENES_NORMAL_SETS,
+    from .datasets.data import (NormalScans, NORMAL_CLASSES, NUSCENES_NORMAL_SETS,
                        STU_NORMAL_SEMANTICS)
     from .model import (NormalHypothesis, NORMAL_ARCHITECTURE, NORMAL_SCORE_VERSION,
                         NORMAL_VERSION)
@@ -740,7 +740,7 @@ def suite(args):
 
 
 def main():
-    from .data import DATA_ROOT
+    from .datasets.data import DATA_ROOT
     from .model import NORMAL_VARIANTS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variant", choices=NORMAL_VARIANTS, default="joint")

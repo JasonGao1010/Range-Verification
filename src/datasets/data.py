@@ -222,7 +222,10 @@ def _census_real(task):
                 eligible=None if selected is None else selected.eligible)
 
 
-def make_real_manifest(directory, *, partition="val", workers=4):
+def make_real_manifest(directory, *, partition="val", workers=4, allow_extra_labels=False):
+    """Pair each scan by name. A wider annotation archive may be used explicitly on validation."""
+    if allow_extra_labels and partition != "val":
+        raise ValueError("extra labels are supported for validation only")
     if partition not in ("val", "test") or workers < 1:
         raise ValueError("STU manifests require val/test and positive workers")
     directory = Path(directory).resolve(strict=True)
@@ -233,6 +236,12 @@ def make_real_manifest(directory, *, partition="val", workers=4):
     for sequence in sequences:
         scans = sorted((sequence / "velodyne").glob("*.bin"))
         labels = sorted((sequence / "labels").glob("*.label"))
+        if allow_extra_labels:
+            available = {p.stem: p for p in labels}
+            missing = [p for p in scans if p.stem not in available]
+            if missing:
+                raise ValueError(f"missing STU label for {missing[0]}")
+            labels = [available[p.stem] for p in scans]
         if not scans or (labels and [p.stem for p in scans] != [p.stem for p in labels]) or (partition == "val" and not labels):
             raise ValueError(f"missing or unmatched STU scans/labels: {sequence}")
         if not labels:
@@ -258,8 +267,13 @@ def load_manifest(path, kind):
 
 
 def nuscenes_mapping(root=NUSCENES_ROOT):
-    categories = json.loads((Path(root) / "lidarseg/category.json").read_text())
-    if sorted(row["index"] for row in categories) != list(range(32)):
+    # Older installs keep the indexed taxonomy beside the masks. The official
+    # lidarseg archive can also place it with the other trainval metadata.
+    taxonomy = Path(root) / "lidarseg/category.json"
+    if not taxonomy.exists():
+        taxonomy = Path(root) / "v1.0-trainval/category.json"
+    categories = json.loads(taxonomy.read_text())
+    if sorted(row.get("index", -1) for row in categories) != list(range(32)):
         raise ValueError("the original 32-class lidarseg taxonomy is required")
     if not NUSCENES_NORMAL <= {row["name"] for row in categories}:
         raise ValueError("known normal classes are absent from the lidarseg taxonomy")
@@ -346,7 +360,7 @@ NUSCENES_NORMAL_SETS = {
 }
 
 
-NORMAL_ANNOTATIONS = Path(__file__).resolve().parents[1] / "assets" / "normal.json"
+NORMAL_ANNOTATIONS = Path(__file__).resolve().parents[2] / "assets" / "normal.json"
 
 
 @lru_cache(maxsize=2)
@@ -595,8 +609,8 @@ class NormalScans:
 
     def __getitem__(self, index):
         import torch
-        from .model import voxelize
-        from .normal import hypothesis_observation
+        from ..model import voxelize
+        from ..normal import hypothesis_observation
         epoch, index, visit = index if isinstance(index, tuple) else (0, index, 0)
         raw = read_normal_record(self.records[index])
         if self.augment:
@@ -672,7 +686,11 @@ def main():
     parser.add_argument("--data-root", type=Path, default=DATA_ROOT)
     parser.add_argument("--workers", type=int, default=min(4, len(os.sched_getaffinity(0))))
     parser.add_argument("--normal-annotations", type=Path, help="Exact reviewed native source labels")
+    parser.add_argument("--allow-extra-labels", action="store_true",
+                        help="Allow validation labels without scans, while requiring a label for every scan")
     args = parser.parse_args()
+    if args.allow_extra_labels and args.operation != "val":
+        parser.error("--allow-extra-labels requires val")
     if args.workers < 1:
         parser.error("workers must be positive")
     if args.operation == "nuscenes":
@@ -686,7 +704,8 @@ def main():
     output = args.output or Path(f"assets/{args.operation}.json")
     if output.exists():
         parser.error("evaluation manifest already exists")
-    manifest = make_real_manifest(args.data_root / args.operation, partition=args.operation, workers=args.workers)
+    manifest = make_real_manifest(args.data_root / args.operation, partition=args.operation,
+                                  workers=args.workers, allow_extra_labels=args.allow_extra_labels)
     write_json(output, manifest)
     print(json.dumps(dict(scans=len(manifest["records"]),
         eligible=sum(bool(r["eligible"]) for r in manifest["records"]),

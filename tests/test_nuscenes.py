@@ -7,7 +7,7 @@ import pytest
 @pytest.fixture
 def normal_sample(monkeypatch):
     import torch
-    from src import data
+    from src.datasets import data
 
     monkeypatch.setattr("src.model.voxelize", lambda points, *, rng=None:
                         dict(xyzi=torch.from_numpy(points.copy())))
@@ -25,8 +25,8 @@ def normal_sample(monkeypatch):
 
 def test_background_split_preserves_full_context_and_normal_only_labels(tmp_path, monkeypatch):
     import json
-    from src import nuscenes
-    from src.data import read_nuscenes, point_targets, load_manifest
+    from src.datasets import nuscenes
+    from src.datasets.data import read_nuscenes, point_targets, load_manifest
 
     meta = tmp_path / "v1.0-trainval"
     meta.mkdir()
@@ -61,7 +61,7 @@ def test_background_split_preserves_full_context_and_normal_only_labels(tmp_path
 
 
 def test_reviewed_normals_are_point_specific(tmp_path):
-    from src.data import read_nuscenes
+    from src.datasets.data import read_nuscenes
 
     raw = np.array([[5., 0., 0., 100., 0.], [6., 0., 0., 90., 1.],
                     [7., 0., 0., 80., 2.]], np.float32)

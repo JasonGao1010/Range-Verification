@@ -1,4 +1,4 @@
-"""SERVE class support from appearance and target-excluded return verification."""
+"""Class support from appearance and target-excluded return verification."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from .data import file_sha256
+from .datasets.data import file_sha256
 from vendor.litept.model import LitePT
 
 

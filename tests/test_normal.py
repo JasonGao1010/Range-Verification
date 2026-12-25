@@ -1,4 +1,4 @@
-"""SERVE target exclusion, predictive density, gradients and normal supervision."""
+"""Target exclusion, predictive density, gradients and normal supervision."""
 
 from copy import deepcopy
 import math
@@ -77,7 +77,7 @@ def test_semantic_hypotheses_exclude_entire_target_cell_values_counts_and_gradie
 
 
 def test_normal_label_sets_do_not_invent_fine_source_labels():
-    from src.data import NUSCENES_NORMAL_SETS, STU_NORMAL_SEMANTICS
+    from src.datasets.data import NUSCENES_NORMAL_SETS, STU_NORMAL_SEMANTICS
     assert NUSCENES_NORMAL_SETS[24] == (8, 9, 10, 11)
     assert NUSCENES_NORMAL_SETS[30] == (14, 15)
     assert NUSCENES_NORMAL_SETS[14] == (1, 6)
@@ -501,7 +501,7 @@ def test_ordered_sparse_convolution_matches_dense_values_and_gradients(kernel, i
 
 def test_cycle_refinement_uses_rider_attributes_unique_boxes_and_world_pose():
     from scipy.spatial.transform import Rotation
-    from src.data import refine_normal_labels
+    from src.datasets.data import refine_normal_labels
     rotation = Rotation.from_euler("z", 90, degrees=True)
     pose = np.eye(4)
     pose[:3, :3] = rotation.as_matrix()
@@ -533,7 +533,7 @@ def test_cycle_refinement_uses_rider_attributes_unique_boxes_and_world_pose():
 
 
 def test_reviewed_point_labels_preserve_slots_source_labels_and_range(tmp_path):
-    from src.data import read_normal_record, file_sha256
+    from src.datasets.data import read_normal_record, file_sha256
     raw = np.array([[0, 0, 0, 0, 0], [8, 0, 0, 127.5, 1], [9, 0, 0, 255, 2],
                     [60, 0, 0, 255, 3], [10, 0, 0, 255, 4]], np.float32)
     labels = np.array([24, 24, 28, 28, 28], np.uint8)
@@ -565,7 +565,7 @@ def test_reviewed_point_labels_preserve_slots_source_labels_and_range(tmp_path):
 
 def test_reviewed_normal_annotations_cannot_cross_scan_partition(tmp_path, monkeypatch):
     import json
-    from src import data
+    from src.datasets import data
     annotation = dict(token="scan", sample_token="sample", scene="scene-a", subset="val",
                       semantic="parking", raw_class=24, point_slots=[1])
     path = tmp_path / "normal.json"
@@ -579,7 +579,7 @@ def test_reviewed_normal_annotations_cannot_cross_scan_partition(tmp_path, monke
 
 
 def test_normal_reader_rejects_same_path_training_input_replacement(tmp_path):
-    from src.data import read_normal_record, file_sha256
+    from src.datasets.data import read_normal_record, file_sha256
     scan, label = tmp_path / "scan.bin", tmp_path / "scan.label"
     raw = np.array([[5., 0., 0., .5], [6., 0., 0., .5]], np.float32)
     labels = np.array([40, 10], np.uint32)
@@ -603,7 +603,7 @@ def test_normal_reader_rejects_same_path_training_input_replacement(tmp_path):
 @pytest.mark.parametrize("changed_file", ["scan", "label"])
 def test_normal_source_identity_tracks_bytes_and_preserves_existing_hashes(tmp_path, monkeypatch, changed_file):
     import json
-    from src import data
+    from src.datasets import data
     scan, label = tmp_path / "scan.bin", tmp_path / "label.bin"
     np.array([[5., 0., 0., 127.5, 0]], np.float32).tofile(scan)
     np.array([17], np.uint8).tofile(label)
@@ -675,7 +675,7 @@ def test_predictive_ablation_preserves_common_initialization_and_reveals_target_
 
 
 def test_normal_source_partitions_cannot_overlap_even_with_valid_manifest_identity(tmp_path):
-    from src import data
+    from src.datasets import data
     row = dict(source="nuscenes", token="scan", sample_token="sample", scan="scan.bin",
                label="labels.bin", scene="scene", log_token="log")
     for split in ("train", "val"):
@@ -689,7 +689,7 @@ def test_normal_source_partitions_cannot_overlap_even_with_valid_manifest_identi
 
 def test_reviewed_annotations_follow_relocated_manifest_directory(tmp_path, monkeypatch):
     import json
-    from src import data
+    from src.datasets import data
     scan, label = tmp_path / "scan.bin", tmp_path / "scan.label"
     np.array([[5., 0., 0., 128., 0.]], np.float32).tofile(scan)
     np.array([28], np.uint8).tofile(label)
@@ -709,8 +709,41 @@ def test_reviewed_annotations_follow_relocated_manifest_directory(tmp_path, monk
     assert data.read_normal_record(attached)["allowed"][0, 12]
 
 
+def test_original_query_slot_is_not_a_compact_point_index(tmp_path):
+    from examples.return_verification import read_query
+
+    scan = tmp_path / "frame.bin"
+    points = np.array([[0, 0, 0, 1], [9, 0, 0, 0], [0, 0, 0, 0], [3, 4, 0, .1]], "<f4")
+    points.tofile(scan)
+    returns, index = read_query(scan, 3)
+    assert index == 1
+    np.testing.assert_array_equal(returns[index], points[3])
+    with pytest.raises(ValueError, match="measured return"):
+        read_query(scan, 0)
+
+
+def test_wider_validation_label_archive_requires_complete_named_pairs(tmp_path):
+    from src.datasets.data import make_real_manifest
+
+    sequence = tmp_path / "125"
+    (sequence / "velodyne").mkdir(parents=True)
+    (sequence / "labels").mkdir()
+    scan = np.tile(np.array([[8., 0, 0, .2]], np.float32), (5, 1))
+    scan.tofile(sequence / "velodyne" / "000002.bin")
+    np.ones(5, dtype=np.uint32).tofile(sequence / "labels" / "000001.label")
+    with pytest.raises(ValueError, match="missing STU label"):
+        make_real_manifest(tmp_path, workers=1, allow_extra_labels=True)
+    np.full(5, 2, dtype=np.uint32).tofile(sequence / "labels" / "000002.label")
+    with pytest.raises(ValueError, match="unmatched"):
+        make_real_manifest(tmp_path, workers=1)
+    manifest = make_real_manifest(tmp_path, workers=1, allow_extra_labels=True)
+    assert [(r["frame"], r["anomaly"], r["eligible"]) for r in manifest["records"]] == [(2, 5, True)]
+    with pytest.raises(ValueError, match="validation only"):
+        make_real_manifest(tmp_path, partition="test", workers=1, allow_extra_labels=True)
+
+
 def test_hidden_test_reader_preserves_slots_without_fabricating_labels(tmp_path):
-    from src.data import make_real_manifest, Scans
+    from src.datasets.data import make_real_manifest, Scans
     directory = tmp_path / "110" / "velodyne"
     directory.mkdir(parents=True)
     xyzi = np.array([[8., 0, 0, .2], [0, 0, 0, 0], [10., 0, 0, .4]], np.float32)
@@ -776,7 +809,7 @@ def test_measurement_rescaling_preserves_physical_targets_and_scale_initializati
 
 
 def test_official_annotations_work_without_optional_refinements(tmp_path, monkeypatch):
-    from src import data
+    from src.datasets import data
     monkeypatch.setattr(data, "NORMAL_ANNOTATIONS", tmp_path / "absent.json")
     monkeypatch.setattr(data, "file_sha256", lambda path: "official-metadata")
     cycles = [{"raw_class": 14, "with_rider": False}]
