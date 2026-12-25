@@ -1,6 +1,12 @@
-# Figure design references
+# Figure sources
 
-The network diagram illustrates the SERVE architecture. Layer stacks, tensor
+## Measured neighborhood
+
+[The neighborhood figure](neighborhood.png) was rendered from [Spotting the Unexpected](https://github.com/kumuji/stu_dataset), training sequence 206, frame 224, original slot 67024. The cloud is colored by height. The inset uses the exact two-radius neighbor indices from the range predictor. Cell labels are mean measured distances, in metres. [Reproduction](../results.md#one-scan-two-held-out-returns)
+
+## Network diagram
+
+The network diagram illustrates the original angular-cell architecture. Layer stacks, tensor
 grids and attention blocks follow the conventions illustrated by ML Visuals.
 The layout and network connections are specific to the current model.
 The input point cloud is the original STU training scan

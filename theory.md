@@ -2,7 +2,7 @@
 
 ## Same-class evidence
 
-For point $i$ and class $c$, let $a_{ic}$ be feature support and $p_{ic}$ the predicted density at its measured log range. SERVE uses
+For point $i$ and class $c$, let $a_{ic}$ be feature support and $p_{ic}$ the predicted density at its measured log range. The range model uses
 
 $$v_{ic}=a_{ic}(p_{ic}/M)^{\kappa_i},\qquad E_{ic}=-\log v_{ic}.$$
 
@@ -20,7 +20,7 @@ The main classification loss uses joint class support. Additional objectives tra
 
 | Variant | Comparison |
 | --- | --- |
-| `joint` | SERVE with joint class support in semantic training |
+| `joint` | Model with joint class support in semantic training |
 | `semantic` | Independently trained feature-only model |
 | `separate` | Same branches and joint inference; feature-only main classification loss |
 | `standard` | Linear classifier with maximum-probability and energy readouts |
@@ -36,7 +36,7 @@ Fixed-weight readouts compare appearance-only support, a common density across c
 
 Source training visits nuScenes twice. Adaptation visits STU sequence 206 eight times, with one source replay after every four target scans. The effective batch contains two scans. Queries are sampled across distinct allowed-label sets, with a maximum of 4,096 per scan. Training uses seeds 206, 307, and 409.
 
-Normal development selects checkpoints by semantic mIoU; the normal objective breaks exact ties. The sampler, augmentation stream, and update budgets are paired across variants. The public default label protocol is defined in [Data preparation](data.md).
+Normal development selects checkpoints by semantic mIoU; the normal objective breaks exact ties. The sampler, augmentation stream, and update budgets are paired across variants. The public default label protocol is defined in [Data preparation](docs/data.md).
 
 ## Evaluation populations
 

@@ -13,7 +13,7 @@ The expected layout is:
 ```text
 data/
   nuscenes/
-    v1.0-trainval/     # scene, sample, lidarseg, calibration and instance metadata
+    v1.0-trainval/     # scene, pose, calibration, lidarseg and instance metadata
     samples/LIDAR_TOP/
     lidarseg/v1.0-trainval/
   stu/
@@ -24,7 +24,9 @@ data/
       <sequence>/
 ```
 
-Each STU sequence follows its original format: `velodyne/*.bin`, `labels/*.label`, `poses.txt`, and `calib.txt`. CLI options `--nuscenes-root`, `--data-root`, and `--stu-root` accept alternate locations.
+The nuScenes loader needs the full trainval metadata archive, including `ego_pose.json`, `instance.json`, `attribute.json` and `sample_annotation.json`, plus the lidarseg release. Keep the indexed 32-class taxonomy in `lidarseg/category.json` or `v1.0-trainval/category.json`. Both training and validation LiDAR files are required for source preparation.
+
+Each STU sequence uses `velodyne/*.bin`, `labels/*.label`, `poses.txt`, and `calib.txt`. CLI options `--nuscenes-root`, `--data-root`, and `--stu-root` accept alternate locations.
 
 Download the pinned backbone:
 
@@ -50,9 +52,11 @@ The default public commands use official dataset annotations. External point-lev
 ## Generate manifests
 
 ```bash
-python -m src.data nuscenes --nuscenes-root data/nuscenes --output results/data/background
-python -m src.data val --data-root data/stu --output assets/val.json
+python -m src.datasets.data nuscenes --nuscenes-root data/nuscenes --output results/data/background
+python -m src.datasets.data val --data-root data/stu --output assets/val.json
 ```
+
+By default the validation reader requires matching scan and label filenames. If the labels cover more frames than the scan archive, use `--allow-extra-labels` on `val`. This keeps every scan in its original order, looks up labels by frame ID and fails on any missing pair. Check the resulting scan count against the intended population. See the [validation census](../results.md#validation-population).
 
 Use a new output directory for source manifests. To include exact building refinements, pass `--normal-annotations path/to/annotations.json` during source preparation. Additional class refinements can be supplied at `assets/normal.json`; each record identifies the scan token, sample token, scene, split, original class, target semantic class, and original point slots. Retain the original annotation provenance with these external inputs.
 
